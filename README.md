@@ -1,6 +1,6 @@
 # LSC Learning Resources — Wagtail site
 
-A small, internal-only Wagtail CMS site for hosting your team's learning resources (PDFs, photos, videos) categorized by grade level, subject, type, and duration. Modeled loosely on JPL's edu resources page, but kept minimal.
+A small, internal-only Wagtail CMS site for hosting your team's learning resources (PDFs, photos, videos) categorized by grade level, subject, type, and duration. 
 
 This README is written for someone who has never installed a Python project before. Follow it top to bottom and you will end up with the site running on your Mac at <http://127.0.0.1:8000/>.
 
@@ -12,7 +12,7 @@ A complete, internal-only learning resources website. Specifically:
 
 **The library**
 - A login page — every page on the site requires a session. There is no public surface area.
-- A home page with grade-level cards: **K–2, 3–5, 6–8, 9–12, Higher Education** (matches JPL's structure).
+- A home page with grade-level cards: **K–2, 3–5, 6–8, 9–12, Higher Education** 
 - A `/resources/` catalog with filters by grade level, subject, resource type (lesson plan / activity / slide deck / video / worksheet / reading / assessment), duration, free-form tags, and keyword search.
 - Resource pages that hold rich text, embedded YouTube/Vimeo videos, uploaded videos, inline images, inline documents, and a separate "Attached files" list for PDFs and other downloads.
 
