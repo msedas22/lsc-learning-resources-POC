@@ -1,0 +1,39 @@
+# Dependabot keeps the project's dependencies up to date by opening pull
+# requests when new versions are released — including security advisories.
+#
+# This file only does anything once the project is pushed to a GitHub repo.
+# It's safe to commit immediately; Dependabot will start working as soon as
+# the repo is on github.com.
+
+version: 2
+
+updates:
+  # Python (pip / requirements.txt)
+  - package-ecosystem: "pip"
+    directory: "/lsc_resources"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+    open-pull-requests-limit: 10
+    labels: ["dependencies", "python"]
+    groups:
+      # Bundle non-major bumps into a single PR per week — less noisy.
+      patch-and-minor:
+        update-types: ["patch", "minor"]
+    # Security advisories ignore the schedule and group config and open
+    # individually within hours of disclosure. That's the behavior we want.
+
+  # GitHub Actions used by the security workflow below
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    labels: ["dependencies", "ci"]
+
+  # Docker (used in production deployments)
+  - package-ecosystem: "docker"
+    directory: "/lsc_resources"
+    schedule:
+      interval: "monthly"
+    labels: ["dependencies", "docker"]

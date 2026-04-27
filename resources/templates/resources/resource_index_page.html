@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags resources_tags %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1>{{ page.title }}</h1>
+    {% if page.intro %}<div class="intro">{{ page.intro|richtext }}</div>{% endif %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="container layout-with-sidebar">
+
+    <aside class="filter-sidebar">
+      <h3>Grade level</h3>
+      <ul class="filter-list">
+        {% for g in grade_levels %}
+          <li>
+            <a href="?{% querystring grade=g.slug page='' %}"
+               class="{% if active_filters.grade == g.slug %}active{% endif %}">{{ g.name }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <h3>Subject</h3>
+      <ul class="filter-list">
+        {% for s in subjects %}
+          <li>
+            <a href="?{% querystring subject=s.slug page='' %}"
+               class="{% if active_filters.subject == s.slug %}active{% endif %}">{{ s.name }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <h3>Type</h3>
+      <ul class="filter-list">
+        {% for t in resource_types %}
+          <li>
+            <a href="?{% querystring type=t.slug page='' %}"
+               class="{% if active_filters.type == t.slug %}active{% endif %}">{{ t.name }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <h3>Duration</h3>
+      <ul class="filter-list">
+        {% for d in durations %}
+          <li>
+            <a href="?{% querystring duration=d.slug page='' %}"
+               class="{% if active_filters.duration == d.slug %}active{% endif %}">{{ d.name }}</a>
+          </li>
+        {% endfor %}
+      </ul>
+
+      <a class="filter-clear" href="{% pageurl page %}">Clear filters</a>
+    </aside>
+
+    <div>
+      <div class="results-meta">
+        <span>{{ paginator.count }} resource{{ paginator.count|pluralize }}</span>
+        {% if active_filters.tag %}
+          <span class="pill">tag: {{ active_filters.tag }}</span>
+        {% endif %}
+      </div>
+
+      {% if resources %}
+        <div class="resource-grid">
+          {% for r in resources %}
+            {% include "resources/_resource_card.html" with resource=r %}
+          {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <nav class="pagination">
+          {% if page_obj.has_previous %}
+            <a href="?{% querystring page=page_obj.previous_page_number %}">← Prev</a>
+          {% endif %}
+          <span class="current">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}
+            <a href="?{% querystring page=page_obj.next_page_number %}">Next →</a>
+          {% endif %}
+        </nav>
+        {% endif %}
+      {% else %}
+        <div class="empty-state">No resources match these filters yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

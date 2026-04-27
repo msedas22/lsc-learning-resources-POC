@@ -1,0 +1,87 @@
+{% load static wagtailcore_tags wagtailimages_tags wagtailuserbar %}
+{% with branding=settings.branding.BrandingSettings %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>
+        {% block title %}{% if page.seo_title %}{{ page.seo_title }}{% else %}{{ page.title }}{% endif %}{% endblock %}
+        {% block title_suffix %} · {{ branding.site_name|default:"LSC Learning Resources" }}{% endblock %}
+    </title>
+    {% if page.search_description %}
+    <meta name="description" content="{{ page.search_description }}" />
+    {% endif %}
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    {% if branding.favicon %}
+        {% image branding.favicon fill-64x64 as fav %}
+        <link rel="icon" type="image/png" href="{{ fav.url }}" />
+        {% image branding.favicon fill-180x180 as appletouch %}
+        <link rel="apple-touch-icon" href="{{ appletouch.url }}" />
+    {% endif %}
+    <meta name="theme-color" content="#111418" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="stylesheet" href="{% static 'css/lsc.css' %}" />
+    {% if branding %}
+        <style>{{ branding.theme_css }}</style>
+    {% endif %}
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+    {% wagtailuserbar %}
+
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="/" class="site-logo">
+                {% if branding.logo %}
+                    {% image branding.logo max-200x40 alt=branding.site_name %}
+                {% else %}
+                    {{ branding.site_name|default:"LSC Learning Resources" }}
+                {% endif %}
+            </a>
+            <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-label="Open menu">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <nav class="site-nav" data-nav>
+                <a href="/">Home</a>
+                {% wagtail_site as current_site %}
+                {% if current_site %}
+                    {% for child in current_site.root_page.get_children.live.in_menu %}
+                        <a href="{% pageurl child %}">{{ child.title }}</a>
+                    {% endfor %}
+                {% endif %}
+            </nav>
+            <form action="{% url 'search' %}" method="get" class="search-form" data-search-form>
+                <input type="search" name="query" placeholder="Search resources…"
+                       value="{{ request.GET.query|default:'' }}" />
+            </form>
+            {% if request.user.is_authenticated %}
+                <span class="user-chip">
+                    {{ request.user.get_short_name|default:request.user.username }}
+                    · <a href="/admin/">Admin</a>
+                </span>
+            {% endif %}
+        </div>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            {{ branding.site_name|default:"LSC Learning Resources" }} · {{ branding.footer_text|default:"Internal use only" }}
+        </div>
+    </footer>
+
+    <script src="{% static 'js/lsc.js' %}" defer></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
+{% endwith %}

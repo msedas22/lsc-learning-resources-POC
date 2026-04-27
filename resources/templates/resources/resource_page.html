@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <article class="resource-detail">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+        <div class="breadcrumb">
+          {% with parent=page.get_parent %}
+            <a href="{% pageurl parent %}">{{ parent.title }}</a>
+          {% endwith %}
+        </div>
+        {% include "includes/share_buttons.html" with title=page.title url=page.full_url description=page.intro %}
+      </div>
+
+      <h1>{{ page.title }}</h1>
+      {% if page.intro %}<p class="lede">{{ page.intro }}</p>{% endif %}
+
+      {% if page.cover_image %}
+        {% image page.cover_image max-900x600 class="rounded" %}
+      {% endif %}
+
+      <dl class="meta-grid">
+        {% if page.grade_levels.all %}
+          <div>
+            <dt>Grade level</dt>
+            <dd>
+              {% for g in page.grade_levels.all %}
+                <span class="pill">{{ g.name }}</span>
+              {% endfor %}
+            </dd>
+          </div>
+        {% endif %}
+        {% if page.subjects.all %}
+          <div>
+            <dt>Subject</dt>
+            <dd>
+              {% for s in page.subjects.all %}
+                <span class="pill">{{ s.name }}</span>
+              {% endfor %}
+            </dd>
+          </div>
+        {% endif %}
+        {% if page.resource_type %}
+          <div>
+            <dt>Type</dt>
+            <dd>{{ page.resource_type.name }}</dd>
+          </div>
+        {% endif %}
+        {% if page.duration %}
+          <div>
+            <dt>Duration</dt>
+            <dd>{{ page.duration.name }}</dd>
+          </div>
+        {% endif %}
+        {% if page.tags.all %}
+          <div>
+            <dt>Tags</dt>
+            <dd>
+              {% for t in page.tags.all %}
+                <a href="{% pageurl page.get_parent %}?tag={{ t.slug }}" class="pill">#{{ t.name }}</a>
+              {% endfor %}
+            </dd>
+          </div>
+        {% endif %}
+      </dl>
+
+      <div class="body-prose">
+        {{ page.body }}
+      </div>
+
+      {% if page.documents.all %}
+      <section class="attachments">
+        <h3>Files</h3>
+        <ul>
+          {% for d in page.documents.all %}
+            <li>
+              <span>
+                <a href="{{ d.document.url }}" target="_blank" rel="noopener">{{ d.display_label }}</a>
+              </span>
+              <span class="file-meta">{{ d.document.file_extension|upper }}{% if d.document.file_size %} · {{ d.document.file_size|filesizeformat }}{% endif %}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+    </article>
+  </div>
+</section>
+{% endblock %}

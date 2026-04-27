@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1>{{ page.hero_heading }}</h1>
+    <p class="lead">{{ page.hero_subheading }}</p>
+    {% if page.intro %}
+      <div class="intro">{{ page.intro|richtext }}</div>
+    {% endif %}
+  </div>
+</section>
+
+{% if grade_levels %}
+<section class="section">
+  <div class="container">
+    <div class="section-title">
+      <h2>Browse by grade level</h2>
+      {% if resource_index %}
+        <a class="more" href="{% pageurl resource_index %}">See all resources →</a>
+      {% endif %}
+    </div>
+    <div class="grade-grid">
+      {% for grade in grade_levels %}
+        <a class="grade-card"
+           href="{% if resource_index %}{% pageurl resource_index %}?grade={{ grade.slug }}{% else %}/?grade={{ grade.slug }}{% endif %}">
+          <div class="label">Grade level</div>
+          <div class="name">{{ grade.name }}</div>
+          <div class="count">{{ grade.resources.count }} resource{{ grade.resources.count|pluralize }}</div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if recent_resources %}
+<section class="section" style="padding-top: 0;">
+  <div class="container">
+    <div class="section-title">
+      <h2>Recently added</h2>
+      {% if resource_index %}
+        <a class="more" href="{% pageurl resource_index %}">All resources →</a>
+      {% endif %}
+    </div>
+    <div class="resource-grid">
+      {% for r in recent_resources %}
+        {% include "resources/_resource_card.html" with resource=r %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

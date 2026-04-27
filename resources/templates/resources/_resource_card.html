@@ -1,0 +1,21 @@
+{% load wagtailcore_tags wagtailimages_tags %}
+<a class="resource-card" href="{% pageurl resource %}">
+  {% if resource.cover_image %}
+    {% image resource.cover_image fill-600x375 as cover %}
+    <div class="thumb" style="background-image: url('{{ cover.url }}');"></div>
+  {% else %}
+    <div class="thumb placeholder">No image</div>
+  {% endif %}
+  <div class="body">
+    <div class="title">{{ resource.title }}</div>
+    {% if resource.intro %}<div class="summary">{{ resource.intro }}</div>{% endif %}
+    <div class="meta">
+      {% for g in resource.grade_levels.all %}
+        <span class="pill">{{ g.name }}</span>
+      {% endfor %}
+      {% if resource.resource_type %}
+        <span class="pill accent">{{ resource.resource_type.name }}</span>
+      {% endif %}
+    </div>
+  </div>
+</a>

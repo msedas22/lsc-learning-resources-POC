@@ -1,0 +1,38 @@
+# Core CMS
+wagtail==6.3
+Django>=5.0,<5.2
+
+# Image handling (required by Wagtail)
+Pillow>=10.0.0
+
+# Audio/video uploads as native CMS items (not just embedded YouTube)
+wagtailmedia==0.15.2
+
+# For production
+gunicorn>=22.0.0
+psycopg[binary]>=3.1
+whitenoise>=6.6.0
+
+# AWS S3 for media (optional; enable in production settings)
+django-storages[s3]>=1.14
+boto3>=1.34
+
+# Convenience
+python-dotenv>=1.0.0
+
+# ---------------------------------------------------------------------------
+# Security hardening
+# ---------------------------------------------------------------------------
+
+# Failed-login lockout (account brute-force protection)
+django-axes>=7.0.0
+
+# Restrictive Content Security Policy header (used in production)
+django-csp>=3.8
+
+# Vulnerability scanner — used by scripts/check_security.sh and the weekly CI job
+pip-audit>=2.7.0
+
+# OPTIONAL — uncomment to enable two-factor authentication on the admin.
+# Requires running an extra migration; see SECURITY.md for setup steps.
+# wagtail-2fa>=1.6.0

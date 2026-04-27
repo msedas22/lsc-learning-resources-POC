@@ -1,0 +1,261 @@
+{% extends "wagtailadmin/base.html" %}
+{% load i18n %}
+
+{% block titletag %}Analytics{% endblock %}
+
+{% block extra_css %}
+<style>
+  .lsc-analytics .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .lsc-analytics .stat-card { padding: 16px 18px; border: 1px solid var(--w-color-border-furniture, #e5e7eb); border-radius: 8px; background: #fff; }
+  .lsc-analytics .stat-card .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; margin-bottom: 4px; }
+  .lsc-analytics .stat-card .value { font-size: 28px; font-weight: 600; color: #111418; line-height: 1.1; }
+  .lsc-analytics .stat-card .sub { font-size: 12px; color: #6b7280; margin-top: 6px; }
+
+  .lsc-analytics .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  @media (max-width: 900px) { .lsc-analytics .grid-2 { grid-template-columns: 1fr; } }
+
+  .lsc-analytics .panel { padding: 18px 20px; border: 1px solid var(--w-color-border-furniture, #e5e7eb); border-radius: 8px; background: #fff; margin-bottom: 24px; }
+  .lsc-analytics .panel h2 { margin: 0 0 12px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; }
+
+  .lsc-analytics table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .lsc-analytics table th, .lsc-analytics table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #f0f1f3; }
+  .lsc-analytics table th { font-size: 12px; text-transform: uppercase; color: #6b7280; letter-spacing: 0.06em; font-weight: 500; }
+  .lsc-analytics table td.num, .lsc-analytics table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .lsc-analytics .window-tabs { display: inline-flex; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; margin-bottom: 24px; }
+  .lsc-analytics .window-tabs a { padding: 6px 12px; font-size: 13px; color: #4b5563; border-right: 1px solid #e5e7eb; }
+  .lsc-analytics .window-tabs a:last-child { border-right: 0; }
+  .lsc-analytics .window-tabs a.active { background: #111418; color: #fff; }
+
+  .lsc-analytics .pill { display: inline-block; padding: 2px 8px; font-size: 11px; border-radius: 999px; background: #f0f1f3; color: #4b5563; }
+  .lsc-analytics .pill.up { background: #ecfdf5; color: #047857; }
+  .lsc-analytics .pill.down { background: #eff6ff; color: #1d4ed8; }
+  .lsc-analytics .pill.view { background: #fef3c7; color: #92400e; }
+
+  .lsc-analytics .resolve-banner { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; font-size: 13px; margin-bottom: 24px; }
+  .lsc-analytics .resolve-banner button { padding: 6px 12px; font-size: 13px; border: 1px solid #92400e; background: #92400e; color: #fff; border-radius: 6px; cursor: pointer; }
+
+  .lsc-analytics canvas { max-width: 100%; height: 280px; }
+</style>
+{% endblock %}
+
+{% block main_content %}
+<div class="lsc-analytics" style="padding: 24px;">
+  <header style="display:flex; align-items:center; justify-content:space-between; margin-bottom: 16px;">
+    <h1 style="margin:0;">Analytics</h1>
+    <div class="window-tabs">
+      {% for key, label in window_choices %}
+        <a href="?window={{ key }}" class="{% if window_key == key %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </header>
+
+  <p style="color:#6b7280; margin-bottom: 24px;">Showing data for <strong>{{ window_label|lower }}</strong>.</p>
+
+  {% if pending_ip_count %}
+  <form class="resolve-banner" method="post" action="{% url 'analytics_resolve' %}">
+    {% csrf_token %}
+    <span><strong>{{ pending_ip_count }}</strong> IP address{{ pending_ip_count|pluralize:"es" }} not yet resolved to a location. Click to resolve up to 40 in a batch (takes ~30 seconds).</span>
+    <button type="submit">Resolve locations</button>
+  </form>
+  {% endif %}
+
+  <!-- Top-line stats -->
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="label">Uploads</div>
+      <div class="value">{{ totals.uploads }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Downloads</div>
+      <div class="value">{{ totals.downloads }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Resource page views</div>
+      <div class="value">{{ totals.views }}</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Unique signed-in users</div>
+      <div class="value">{{ unique_users }}</div>
+      <div class="sub">{{ unique_visitors }} unique IP{{ unique_visitors|pluralize }} total</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total events</div>
+      <div class="value">{{ totals.total }}</div>
+    </div>
+  </div>
+
+  <!-- Time series chart -->
+  <div class="panel">
+    <h2>Daily activity</h2>
+    <canvas id="trendChart"></canvas>
+  </div>
+
+  <div class="grid-2">
+    <!-- Top resources -->
+    <div class="panel">
+      <h2>Most popular resources</h2>
+      {% if top_resources %}
+        <table>
+          <thead>
+            <tr><th>Title</th><th>Type</th><th class="num">Views</th><th class="num">Downloads</th></tr>
+          </thead>
+          <tbody>
+          {% for r in top_resources %}
+            <tr>
+              <td>{{ r.target_label|truncatechars:60 }}</td>
+              <td>{{ r.content_type__model }}</td>
+              <td class="num">{{ r.views }}</td>
+              <td class="num">{{ r.downloads }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}<p style="color:#6b7280;">No activity yet.</p>{% endif %}
+    </div>
+
+    <!-- Geographic breakdown -->
+    <div class="panel">
+      <h2>Where visitors come from</h2>
+      {% if countries %}
+        <table>
+          <thead><tr><th>Country</th><th class="num">Events</th></tr></thead>
+          <tbody>
+          {% for name, count in countries %}
+            <tr><td>{{ name }}</td><td class="num">{{ count }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% if cities %}
+          <h2 style="margin-top: 18px;">Top cities</h2>
+          <table>
+            <thead><tr><th>City</th><th class="num">Events</th></tr></thead>
+            <tbody>
+            {% for name, count in cities %}
+              <tr><td>{{ name }}</td><td class="num">{{ count }}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        {% endif %}
+        {% if unresolved_event_count %}
+          <p style="color:#6b7280; margin-top:12px; font-size: 12px;">{{ unresolved_event_count }} event{{ unresolved_event_count|pluralize }} from IPs not yet resolved.</p>
+        {% endif %}
+      {% else %}<p style="color:#6b7280;">No location data yet — record some events and click "Resolve locations" above.</p>{% endif %}
+    </div>
+
+    <!-- Top contributors -->
+    <div class="panel">
+      <h2>Top contributors (uploads)</h2>
+      {% if top_uploaders %}
+        <table>
+          <thead><tr><th>User</th><th class="num">Uploads</th></tr></thead>
+          <tbody>
+          {% for u in top_uploaders %}
+            <tr>
+              <td>{{ u.user__first_name }} {{ u.user__last_name|default:'' }}<br>
+                  <small style="color:#6b7280;">{{ u.user__username }}</small></td>
+              <td class="num">{{ u.c }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}<p style="color:#6b7280;">No uploads in this window.</p>{% endif %}
+    </div>
+
+    <!-- Top consumers -->
+    <div class="panel">
+      <h2>Most active users (views + downloads)</h2>
+      {% if top_consumers %}
+        <table>
+          <thead><tr><th>User</th><th class="num">Views</th><th class="num">Downloads</th></tr></thead>
+          <tbody>
+          {% for u in top_consumers %}
+            <tr>
+              <td>{{ u.user__first_name }} {{ u.user__last_name|default:'' }}<br>
+                  <small style="color:#6b7280;">{{ u.user__username }}</small></td>
+              <td class="num">{{ u.views }}</td>
+              <td class="num">{{ u.downloads }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}<p style="color:#6b7280;">No activity in this window.</p>{% endif %}
+    </div>
+  </div>
+
+  <!-- Security: auth audit log -->
+  <div class="panel">
+    <h2>Security — sign-in activity</h2>
+    <div class="stat-row" style="margin-bottom: 16px;">
+      <div class="stat-card"><div class="label">Successful logins</div><div class="value">{{ auth_summary.logins }}</div></div>
+      <div class="stat-card"><div class="label">Failed attempts</div><div class="value">{{ auth_summary.failures }}</div></div>
+      <div class="stat-card"><div class="label">Account lockouts</div><div class="value">{{ auth_summary.lockouts }}</div></div>
+      <div class="stat-card"><div class="label">Logouts</div><div class="value">{{ auth_summary.logouts }}</div></div>
+    </div>
+    {% if recent_auth %}
+      <table>
+        <thead><tr><th>When</th><th>Kind</th><th>User / attempted username</th><th>IP</th><th>Location</th></tr></thead>
+        <tbody>
+        {% for ev in recent_auth %}
+          <tr>
+            <td><small>{{ ev.timestamp|date:"M j, Y · g:i a" }}</small></td>
+            <td><span class="pill {% if ev.kind == 'login' %}up{% elif ev.kind == 'login_failed' or ev.kind == 'lockout' %}down{% endif %}">{{ ev.get_kind_display }}</span></td>
+            <td>{% if ev.user %}{{ ev.user.username }}{% elif ev.username_attempted %}<em>{{ ev.username_attempted }}</em>{% else %}<em style="color:#9ca3af;">—</em>{% endif %}</td>
+            <td><small>{{ ev.ip_address|default:"—" }}</small></td>
+            <td><small>{{ ev.location|default:"—" }}</small></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}<p style="color:#6b7280;">No sign-in activity yet.</p>{% endif %}
+  </div>
+
+  <!-- Recent activity -->
+  <div class="panel">
+    <h2>Recent activity</h2>
+    {% if recent %}
+      <table>
+        <thead><tr><th>When</th><th>Action</th><th>User</th><th>Resource</th><th>Location</th></tr></thead>
+        <tbody>
+        {% for ev in recent %}
+          <tr>
+            <td><small>{{ ev.timestamp|date:"M j, Y · g:i a" }}</small></td>
+            <td><span class="pill {% if ev.action == 'upload' %}up{% elif ev.action == 'download' %}down{% else %}view{% endif %}">{{ ev.get_action_display }}</span></td>
+            <td>{% if ev.user %}{{ ev.user.username }}{% else %}<em style="color:#9ca3af;">anonymous</em>{% endif %}</td>
+            <td>{{ ev.target_label|truncatechars:60 }}</td>
+            <td><small>{{ ev.location|default:"—" }}</small></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}<p style="color:#6b7280;">No recorded events yet. Upload a file or open a resource page to see it appear here.</p>{% endif %}
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    var data = {{ chart_data|safe|default:'null' }};
+    if (!data || !data.labels || !data.labels.length) return;
+    var ctx = document.getElementById('trendChart').getContext('2d');
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: data.labels,
+        datasets: [
+          { label: 'Uploads', data: data.uploads, borderColor: '#047857', backgroundColor: 'rgba(4,120,87,0.1)', tension: 0.25 },
+          { label: 'Downloads', data: data.downloads, borderColor: '#1d4ed8', backgroundColor: 'rgba(29,78,216,0.1)', tension: 0.25 },
+          { label: 'Views', data: data.views, borderColor: '#92400e', backgroundColor: 'rgba(146,64,14,0.1)', tension: 0.25 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'bottom' } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+      },
+    });
+  })();
+</script>
+{% endblock %}
