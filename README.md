@@ -1,4 +1,4 @@
-# LSC Learning Resources Proof of Concept #2— Wagtail site
+PROOF OF CONCEPT - LSC Learning Resources — Wagtail site
 
 A small, internal-only Wagtail CMS site for hosting your team's learning resources (PDFs, photos, videos) categorized by grade level, subject, type, and duration. 
 
